@@ -77,7 +77,16 @@ module.exports = async function handler(req, res) {
       return res.status(200).json(records);
     }
 
+    let body = req.body;
+    if (typeof body === "string") {
+      try {
+        body = JSON.parse(body);
+      } catch {
+        return res.status(400).json({ error: "请求体格式错误" });
+      }
+    }
     const { date, washed, medicated } = req.body ?? {};
+    const { date, washed, medicated } = body ?? {};
     if (!validDate(date) || typeof washed !== "boolean" ||
         typeof medicated !== "boolean" || (medicated && !washed)) {
       return res.status(400).json({ error: "日期或勾选状态有误" });
@@ -105,3 +114,4 @@ module.exports = async function handler(req, res) {
     return res.status(502).json({ error: error.message });
   }
 }
+};
