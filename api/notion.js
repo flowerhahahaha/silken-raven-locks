@@ -37,7 +37,6 @@ function validDate(date) {
   return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === date;
 }
 
-export default async function handler(req, res) {
 module.exports = async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
   if (req.method !== "GET" && req.method !== "POST") {
@@ -45,11 +44,10 @@ module.exports = async function handler(req, res) {
     return res.status(405).json({ error: "不支持的请求方法" });
   }
 
-  const databaseId = process.env.NOTION_HAIR_DB_ID;
+  // 请确保你的 Vercel 环境变量里配置的是 NOTION_DATABASE_ID
   const databaseId = process.env.NOTION_DATABASE_ID;
   if (!process.env.NOTION_TOKEN || !databaseId) {
-    return res.status(500).json({ error: "缺少 NOTION_TOKEN 或 NOTION_HAIR_DB_ID" });
-    return res.status(500).json({ error: "缺少 NOTION_TOKEN 或 NOTION_DATABASE_ID" });
+    return res.status(500).json({ error: "缺少 NOTION_TOKEN 或 NOTION_DATABASE_ID 环境变量" });
   }
 
   try {
@@ -77,6 +75,7 @@ module.exports = async function handler(req, res) {
       return res.status(200).json(records);
     }
 
+    // 处理 POST 请求
     let body = req.body;
     if (typeof body === "string") {
       try {
@@ -85,16 +84,18 @@ module.exports = async function handler(req, res) {
         return res.status(400).json({ error: "请求体格式错误" });
       }
     }
-    const { date, washed, medicated } = req.body ?? {};
+    
     const { date, washed, medicated } = body ?? {};
     if (!validDate(date) || typeof washed !== "boolean" ||
         typeof medicated !== "boolean" || (medicated && !washed)) {
       return res.status(400).json({ error: "日期或勾选状态有误" });
     }
+    
     const pages = await queryPages(databaseId, {
       property: "日期",
       date: { equals: date },
     });
+    
     if (!washed) {
       for (const page of pages) await notion(`/pages/${page.id}`, "PATCH", { archived: true });
       return res.status(200).json({ success: true });
@@ -104,6 +105,7 @@ module.exports = async function handler(req, res) {
       "日期": { date: { start: date } },
       "酮康唑": { rich_text: medicated ? [{ text: { content: "√" } }] : [] },
     };
+    
     if (pages.length) {
       for (const page of pages) await notion(`/pages/${page.id}`, "PATCH", { properties });
     } else {
@@ -113,5 +115,4 @@ module.exports = async function handler(req, res) {
   } catch (error) {
     return res.status(502).json({ error: error.message });
   }
-}
 };
