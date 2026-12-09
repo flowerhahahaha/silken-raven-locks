@@ -6,6 +6,6 @@
   ],
   "routes": [
     { "src": "/api/(.*)", "dest": "/api/notion.js" },
-    { "src": "/(.*)", "dest": "/silken.html" }
+    { "src": "/(.*)", "dest": "/index.html" }
   ]
 }
